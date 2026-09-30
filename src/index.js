@@ -111,7 +111,7 @@ async function main() {
   section(`Walking through ${result.steps.length} products`);
 
   for (const step of result.steps) {
-    const { row, enriched, pricing, elapsedMs, index, total } = step;
+    const { row, enriched, pricing, elapsedMs, index, total, title } = step;
     const stepLabel = `[${index}/${total}]`;
 
     console.log("\n" + rule());
@@ -133,7 +133,7 @@ async function main() {
     console.log(paint(c.yellow, `\nAI enrichment done (${elapsedMs}ms)`));
 
     console.log(paint(c.green, "\nEnriched product data:"));
-    console.log(paint(c.green, `  title:            ${enriched.title}`));
+    console.log(paint(c.green, `  title:            ${title || "(empty - not AI-generated)"}`));
     console.log(paint(c.green, `  product type:     ${enriched.productType}`));
     console.log(paint(c.green, `  collection:       ${enriched.subCategory}`));
     console.log(paint(c.green, `  vendor:           ${row.supplierName || "(empty - not AI-generated)"}`));
@@ -183,17 +183,23 @@ async function main() {
   section("Exporting to CSV + JSON");
   await mkdir(outputDir, { recursive: true });
 
+  // A UTF-8 byte-order-mark prefix so Excel (which doesn't reliably
+  // auto-detect UTF-8 without one, especially on Windows) renders accented
+  // characters (e.g. "Décor") correctly instead of as mojibake. JSON isn't
+  // typically opened in Excel, so it's left without one.
+  const BOM = "﻿";
+
   const csvPath = path.join(outputDir, "products.csv");
-  await writeFile(csvPath, result.csv, "utf8");
+  await writeFile(csvPath, BOM + result.csv, "utf8");
 
   const jsonPath = path.join(outputDir, "products.json");
   await writeFile(jsonPath, JSON.stringify(result.products, null, 2) + "\n", "utf8");
 
   const stockCsvPath = path.join(outputDir, "stock.csv");
-  await writeFile(stockCsvPath, result.stockCsv, "utf8");
+  await writeFile(stockCsvPath, BOM + result.stockCsv, "utf8");
 
   const metafieldsCsvPath = path.join(outputDir, "metafields.csv");
-  await writeFile(metafieldsCsvPath, result.metafieldsCsv, "utf8");
+  await writeFile(metafieldsCsvPath, BOM + result.metafieldsCsv, "utf8");
 
   console.log(paint(c.green, `\nExport complete:`));
   console.log(paint(c.green, `  CSV:        ${csvPath}`));
