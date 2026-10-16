@@ -1,6 +1,20 @@
 // Thin client for the private autoproduct-engine API. This is the only
 // place this project talks to the "backend" - no enrichment prompts,
 // pricing formula, or CSV mapping logic live here or anywhere in this repo.
+import { Agent } from "undici";
+
+// Node's native fetch (built on undici) defaults to a 5-minute timeout
+// for both receiving response headers and the response body. The engine
+// stays completely silent - no headers, no bytes - until the entire
+// batch finishes, so any run over ~5 minutes (a few hundred products,
+// once you factor in the inter-chunk pauses) fails with a generic
+// "fetch failed" / HeadersTimeoutError, independent of the server's own
+// (much longer) timeouts. Large batches are expected to legitimately
+// take up to ~20 minutes, so this needs to be well above that.
+const longRunningAgent = new Agent({
+  headersTimeout: 25 * 60 * 1000, // 25 min
+  bodyTimeout: 25 * 60 * 1000,
+});
 
 export async function runPipeline({ mode, rows }) {
   const baseUrl = process.env.API_BASE_URL;
@@ -20,6 +34,7 @@ export async function runPipeline({ mode, rows }) {
       "x-api-key": apiKey,
     },
     body: JSON.stringify({ mode, rows }),
+    dispatcher: longRunningAgent,
   });
 
   if (!response.ok) {
