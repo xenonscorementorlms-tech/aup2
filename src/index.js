@@ -201,11 +201,15 @@ async function main() {
   const metafieldsCsvPath = path.join(outputDir, "metafields.csv");
   await writeFile(metafieldsCsvPath, BOM + result.metafieldsCsv, "utf8");
 
+  const eposCsvPath = path.join(outputDir, "epos.csv");
+  await writeFile(eposCsvPath, BOM + result.eposCsv, "utf8");
+
   console.log(paint(c.green, `\nExport complete:`));
   console.log(paint(c.green, `  CSV:        ${csvPath}`));
   console.log(paint(c.green, `  JSON:       ${jsonPath}`));
   console.log(paint(c.green, `  Stock:      ${stockCsvPath}`));
   console.log(paint(c.green, `  Metafields: ${metafieldsCsvPath}`));
+  console.log(paint(c.green, `  EPOS:       ${eposCsvPath}`));
   console.log(
     paint(
       c.dim,
