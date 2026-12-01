@@ -27,6 +27,12 @@ export async function runPipeline({ mode, rows }) {
     throw new Error("API_KEY is not set. Copy .env.example to .env and fill it in.");
   }
 
+  // Belt-and-suspenders on top of the Agent's own timeouts above: if the
+  // underlying socket breaks in a way that doesn't cleanly surface as an
+  // error (observed after a laptop sleep/network drop mid-request), fetch
+  // can hang indefinitely with neither timeout firing. An explicit abort
+  // ceiling guarantees this call always eventually fails loudly instead
+  // of hanging forever.
   const response = await fetch(`${baseUrl.replace(/\/$/, "")}/api/run`, {
     method: "POST",
     headers: {
@@ -35,6 +41,7 @@ export async function runPipeline({ mode, rows }) {
     },
     body: JSON.stringify({ mode, rows }),
     dispatcher: longRunningAgent,
+    signal: AbortSignal.timeout(30 * 60 * 1000),
   });
 
   if (!response.ok) {
